@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>随机概率演示 · 四红一紫</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    color:#1e293b;
+    background:
+      radial-gradient(1000px 640px at 10% -12%, #e9f0ff 0%, rgba(233,240,255,0) 62%),
+      radial-gradient(900px 600px at 94% -8%, #f4ebff 0%, rgba(244,235,255,0) 58%),
+      linear-gradient(180deg, #fbfcff 0%, #f2f5fb 100%);
+    min-height:100vh;
+    display:flex;align-items:flex-start;justify-content:center;
+    padding:26px 22px 36px;
+    -webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  .app{width:100%;max-width:1200px}
+
+  /* ---------- 顶部 ---------- */
+  .head{
+    display:flex;align-items:flex-end;justify-content:space-between;
+    gap:16px;flex-wrap:wrap;margin-bottom:16px;
+  }
+  .head h1{font-size:23px;font-weight:700;letter-spacing:.4px;color:#152036}
+  .head h1 em{color:#7c3aed;font-style:normal}
+  .head p{font-size:13px;color:#6b7a94;margin-top:7px;line-height:1.6}
+  .pill{
+    font-size:12px;padding:7px 14px;border-radius:999px;
+    border:1px solid #e3e9f4;color:#5b6b86;
+    background:#fff;white-space:nowrap;
+    box-shadow:0 2px 8px rgba(31,45,80,.05);
+  }
+
+  /* ---------- 卡片 ---------- */
+  .grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(360px,.94fr);gap:18px}
+  @media(max-width:920px){.grid{grid-template-columns:1fr}}
+  .card{
+    position:relative;
+    background:#fff;
+    border:1px solid #e6ebf4;
+    border-radius:22px;padding:16px;
+    box-shadow:0 12px 34px rgba(31,45,80,.07), 0 2px 6px rgba(31,45,80,.04);
+  }
+
+  /* ---------- 舞台 ---------- */
+  .stage-card{display:flex;flex-direction:column}
+  .stage{
+    position:relative;display:flex;align-items:center;justify-content:center;
+    flex:1;min-height:0;padding:14px 10px 6px;
+    border-radius:16px;
+    background:
+      radial-gradient(120% 86% at 50% 6%, #ffffff 0%, #f6f9fe 62%, #eef3fb 100%);
+    border:1px solid #eef2f9;
+    overflow:hidden;
+  }
+  .stage::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:radial-gradient(rgba(30,41,59,.09) 1px, transparent 1px);
+    background-size:20px 20px;
+    -webkit-mask-image:radial-gradient(72% 64% at 50% 58%, #000 0%, transparent 100%);
+            mask-image:radial-gradient(72% 64% at 50% 58%, #000 0%, transparent 100%);
+  }
+  .stage svg{position:relative;width:100%;max-width:560px;height:auto;display:block;overflow:visible}
+  .badge{
+    position:absolute;top:10px;left:10px;z-index:2;
+    font-size:12.5px;color:#64748b;letter-spacing:.4px;
+    background:rgba(255,255,255,.92);border:1px solid #e6ebf4;
+    padding:6px 13px;border-radius:999px;
+    box-shadow:0 2px 8px rgba(31,45,80,.06);
+  }
+  .badge b{color:#152036;font-weight:700}
+
+  .ball-num{
+    font-size:22px;font-weight:800;fill:#fff;
+    paint-order:stroke;stroke:rgba(15,23,42,.22);stroke-width:2.6px;
+    letter-spacing:.5px;
+  }
+  .ring{fill:none;stroke-width:3.5;opacity:0;transform-box:fill-box;transform-origin:center}
+  .ring-red{stroke:#e11d48}
+  .ring-purple{stroke:#7c3aed}
+  .ring.pulse{animation:ringPulse .5s ease-out}
+  @keyframes ringPulse{
+    0%{opacity:.9;transform:scale(1)}
+    100%{opacity:0;transform:scale(1.55)}
+  }
+
+  /* ---------- 进度条 ---------- */
+  .bar-wrap{margin-top:12px}
+  .bar-label{display:flex;justify-content:space-between;font-size:11.5px;color:#7b8aa3;margin-bottom:7px}
+  .bar{height:6px;border-radius:99px;background:#edf1f8;overflow:hidden}
+  .bar-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#4f6ef7,#8b5cf6);transition:width .1s linear}
+
+  /* ---------- 右侧数据 ---------- */
+  .panel-card{display:flex;flex-direction:column}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:none}
+  .stat{
+    border-radius:16px;padding:13px 15px;
+    display:flex;flex-direction:column;gap:4px;
+    border:1px solid transparent;
+  }
+  .stat .lab{font-size:12.5px;color:#6b7a94;display:flex;align-items:center;gap:7px}
+  .dot{width:9px;height:9px;border-radius:99px;display:inline-block}
+  .stat .num{font-size:34px;font-weight:800;line-height:1.05;letter-spacing:.5px}
+  .stat.red{background:linear-gradient(180deg,#fff1f3,#fff8f9);border-color:#ffdbe1}
+  .stat.red .num{color:#e11d48}
+  .stat.red .lab{color:#a34a5c}
+  .stat.red .dot{background:#ef4056;box-shadow:0 0 0 3px rgba(239,64,86,.16)}
+  .stat.purple{background:linear-gradient(180deg,#f5f1ff,#faf8ff);border-color:#e3d9ff}
+  .stat.purple .num{color:#7c3aed}
+  .stat.purple .lab{color:#6d5b96}
+  .stat.purple .dot{background:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.16)}
+
+  .ratio{margin-top:16px;flex:none}
+  .ratio-head{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:#6b7a94;margin-bottom:9px}
+  .ratio-head strong{font-size:20px;color:#e11d48;font-weight:800}
+  .ratio-track{
+    position:relative;height:16px;border-radius:99px;overflow:hidden;
+    background:#edf1f8;display:flex;
+    box-shadow:inset 0 1px 3px rgba(31,45,80,.10);
+  }
+  .ratio-fill{height:100%;transition:flex-basis .22s cubic-bezier(.4,0,.2,1)}
+  .ratio-fill.red{background:linear-gradient(180deg,#f4677a,#d81f3d)}
+  .ratio-fill.purple{background:linear-gradient(180deg,#b18cfa,#7c3aed)}
+  .mid-mark{
+    position:absolute;top:-2px;bottom:-2px;width:2px;
+    background:#fff;transform:translateX(-50%);
+    box-shadow:0 0 0 1px rgba(15,23,42,.20);
+    border-radius:2px;
+  }
+  .ratio-foot{
+    display:flex;justify-content:space-between;
+    font-size:12px;color:#8b98b0;margin-top:9px;
+  }
+  .ratio-foot b{color:#334155;font-weight:700}
+
+  .hint-line{
+    margin-top:14px;font-size:11.5px;color:#7c8aa5;
+    border-left:2px solid rgba(124,58,237,.45);padding-left:9px;line-height:1.65;
+  }
+
+  /* ---------- 表格 ---------- */
+  .table-head{
+    display:flex;align-items:center;justify-content:space-between;
+    margin:18px 0 9px;font-size:12.5px;color:#5b6b86;font-weight:600;
+  }
+  .ghost{
+    font-size:11.5px;color:#6b7a94;background:#fff;
+    border:1px solid #e3e9f4;border-radius:999px;
+    padding:5px 12px;cursor:pointer;transition:.18s;font-family:inherit;
+  }
+  .ghost:hover{color:#152036;border-color:#b9c6dd;background:#f8faff}
+  .ghost:disabled{opacity:.4;cursor:not-allowed}
+  .table-wrap{
+    flex:1;min-height:170px;overflow:auto;border-radius:14px;
+    border:1px solid #e8edf6;background:#fff;
+  }
+  .table-wrap::-webkit-scrollbar{width:8px}
+  .table-wrap::-webkit-scrollbar-thumb{background:#d7dfec;border-radius:99px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  thead th{
+    position:sticky;top:0;z-index:2;
+    background:#f7f9fd;color:#7c8aa5;font-weight:600;font-size:11.5px;
+    padding:10px 13px;text-align:right;letter-spacing:.4px;
+    border-bottom:1px solid #e8edf6;
+  }
+  thead th:first-child,tbody td:first-child{text-align:left}
+  tbody td{padding:9px 13px;text-align:right;border-top:1px solid #f1f5fa}
+  tbody tr.latest{background:#f1f6ff}
+  tbody tr.sum td{
+    border-top:1px solid #dfe6f3;
+    font-weight:700;color:#25314a;background:#f8fafd;
+  }
+  .c-red{color:#d81f3d;font-weight:700}
+  .c-purple{color:#7c3aed;font-weight:700}
+  .empty td{text-align:center;color:#9aa8bd;padding:26px 0;font-size:12.5px}
+  .table-wrap.is-empty table{height:100%}
+  .table-wrap.is-empty .empty td{padding:0}
+
+  /* ---------- 按钮 ---------- */
+  .controls{
+    margin-top:18px;display:flex;gap:11px;flex-wrap:wrap;
+    justify-content:center;align-items:stretch;
+  }
+  .run-btn{
+    flex:1 1 0;min-width:96px;max-width:172px;
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:13px 10px 11px;border-radius:16px;cursor:pointer;
+    border:1px solid #e3e9f4;background:#fff;
+    color:#1e293b;font-family:inherit;
+    box-shadow:0 2px 8px rgba(31,45,80,.05);
+    transition:transform .16s,box-shadow .16s,border-color .16s,background .16s;
+  }
+  .run-btn b{font-size:17px;font-weight:700;letter-spacing:.5px}
+  .run-btn i{font-size:11px;font-style:normal;color:#8b98b0;letter-spacing:1px}
+  .run-btn:hover:not(:disabled){
+    transform:translateY(-3px);border-color:#aebff5;background:#fbfcff;
+    box-shadow:0 12px 26px rgba(79,110,247,.16);
+  }
+  .run-btn:hover:not(:disabled) i{color:#5b6b86}
+  .run-btn:active:not(:disabled){transform:translateY(-1px) scale(.985)}
+  .run-btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+  .run-btn.hero{
+    border-color:#cbb8fb;
+    background:linear-gradient(180deg,#f6f2ff,#ebe2ff);
+    box-shadow:0 6px 18px rgba(124,58,237,.14);
+  }
+  .run-btn.hero i{color:#6d5b96}
+
+  .foot{
+    margin-top:14px;text-align:center;font-size:11.5px;color:#8494ad;line-height:1.7;
+  }
+  .foot b{color:#5b6b86;font-weight:600}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="head">
+    <div>
+      <h1>随机概率演示 · <em>四红一紫</em></h1>
+      <p>指针随机指向 5 个球中的一个 —— 4 个红球算作一类，看看红色与紫色被指到的比例</p>
+    </div>
+    <div class="pill">理论概率　红 80% · 紫 20%</div>
+  </div>
+
+  <div class="grid">
+
+    <!-- 左：舞台 -->
+    <section class="card stage-card">
+      <div class="stage">
+        <div class="badge">第 <b id="liveCount">0</b> / <span id="totalCount">0</span> 次</div>
+        <svg viewBox="0 148 440 300" aria-label="四红一紫随机指针演示">
+          <defs>
+            <radialGradient id="gradRed" cx="34%" cy="26%" r="78%">
+              <stop offset="0%" stop-color="#ff9aa6"/>
+              <stop offset="52%" stop-color="#f0435a"/>
+              <stop offset="100%" stop-color="#a5162e"/>
+            </radialGradient>
+            <radialGradient id="gradPurple" cx="34%" cy="26%" r="78%">
+              <stop offset="0%" stop-color="#cdb0ff"/>
+              <stop offset="52%" stop-color="#8b5cf6"/>
+              <stop offset="100%" stop-color="#4c1d95"/>
+            </radialGradient>
+            <linearGradient id="gradPtr" gradientUnits="userSpaceOnUse" x1="220" y1="402" x2="220" y2="236">
+              <stop offset="0%" stop-color="#8d9cb8"/>
+              <stop offset="55%" stop-color="#3c4a63"/>
+              <stop offset="100%" stop-color="#1b2537"/>
+            </linearGradient>
+            <radialGradient id="gradFloor" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="rgba(99,130,255,.13)"/>
+              <stop offset="100%" stop-color="rgba(99,130,255,0)"/>
+            </radialGradient>
+            <filter id="ballShadow" x="-60%" y="-60%" width="220%" height="220%">
+              <feDropShadow dx="0" dy="6" stdDeviation="6.5" flood-color="#1e293b" flood-opacity="0.20"/>
+            </filter>
+            <filter id="ptrShadow" x="-60%" y="-60%" width="220%" height="220%">
+              <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#1e293b" flood-opacity="0.22"/>
+            </filter>
+          </defs>
+
+          <!-- 地面光晕 -->
+          <ellipse cx="220" cy="414" rx="120" ry="18" fill="url(#gradFloor)"/>
+
+          <!-- 中线（初始指向） -->
+          <line x1="220" y1="400" x2="220" y2="196"
+                stroke="rgba(30,41,59,.14)" stroke-width="1.5" stroke-dasharray="5 8"/>
+
+          <!-- 指针 -->
+          <g id="pointer" transform="rotate(0 220 400)" filter="url(#ptrShadow)">
+            <line x1="220" y1="400" x2="220" y2="270"
+                  stroke="url(#gradPtr)" stroke-width="8" stroke-linecap="round"/>
+            <polygon points="220,242 206,270 234,270" fill="#f5a623"/>
+            <circle cx="220" cy="248" r="3.2" fill="#fff3d6" opacity=".95"/>
+          </g>
+
+          <!-- 球 0（红）：-65° -->
+          <circle cx="43.3" cy="317.6" r="32" fill="url(#gradRed)" filter="url(#ballShadow)"/>
+          <circle cx="43.3" cy="317.6" r="32" fill="none" stroke="rgba(15,23,42,.08)" stroke-width="1.4"/>
+          <ellipse cx="32.8" cy="305.6" rx="10.5" ry="7.2" fill="rgba(255,255,255,.42)" transform="rotate(-25 32.8 305.6)"/>
+          <circle id="ring0" class="ring ring-red" cx="43.3" cy="317.6" r="32"/>
+          <text id="num0" class="ball-num" x="43.3" y="317.6" text-anchor="middle" dominant-baseline="central">0</text>
+
+          <!-- 球 1（红）：-32.5° -->
+          <circle cx="115.2" cy="235.5" r="32" fill="url(#gradRed)" filter="url(#ballShadow)"/>
+          <circle cx="115.2" cy="235.5" r="32" fill="none" stroke="rgba(15,23,42,.08)" stroke-width="1.4"/>
+          <ellipse cx="104.7" cy="223.5" rx="10.5" ry="7.2" fill="rgba(255,255,255,.42)" transform="rotate(-25 104.7 223.5)"/>
+          <circle id="ring1" class="ring ring-red" cx="115.2" cy="235.5" r="32"/>
+          <text id="num1" class="ball-num" x="115.2" y="235.5" text-anchor="middle" dominant-baseline="central">0</text>
+
+          <!-- 球 2（红）：0° -->
+          <circle cx="220" cy="205" r="32" fill="url(#gradRed)" filter="url(#ballShadow)"/>
+          <circle cx="220" cy="205" r="32" fill="none" stroke="rgba(15,23,42,.08)" stroke-width="1.4"/>
+          <ellipse cx="209.5" cy="193" rx="10.5" ry="7.2" fill="rgba(255,255,255,.42)" transform="rotate(-25 209.5 193)"/>
+          <circle id="ring2" class="ring ring-red" cx="220" cy="205" r="32"/>
+          <text id="num2" class="ball-num" x="220" y="205" text-anchor="middle" dominant-baseline="central">0</text>
+
+          <!-- 球 3（红）：+32.5° -->
+          <circle cx="324.8" cy="235.5" r="32" fill="url(#gradRed)" filter="url(#ballShadow)"/>
+          <circle cx="324.8" cy="235.5" r="32" fill="none" stroke="rgba(15,23,42,.08)" stroke-width="1.4"/>
+          <ellipse cx="314.3" cy="223.5" rx="10.5" ry="7.2" fill="rgba(255,255,255,.42)" transform="rotate(-25 314.3 223.5)"/>
+          <circle id="ring3" class="ring ring-red" cx="324.8" cy="235.5" r="32"/>
+          <text id="num3" class="ball-num" x="324.8" y="235.5" text-anchor="middle" dominant-baseline="central">0</text>
+
+          <!-- 球 4（紫）：+65° -->
+          <circle cx="396.7" cy="317.6" r="32" fill="url(#gradPurple)" filter="url(#ballShadow)"/>
+          <circle cx="396.7" cy="317.6" r="32" fill="none" stroke="rgba(15,23,42,.08)" stroke-width="1.4"/>
+          <ellipse cx="386.2" cy="305.6" rx="10.5" ry="7.2" fill="rgba(255,255,255,.42)" transform="rotate(-25 386.2 305.6)"/>
+          <circle id="ring4" class="ring ring-purple" cx="396.7" cy="317.6" r="32"/>
+          <text id="num4" class="ball-num" x="396.7" y="317.6" text-anchor="middle" dominant-baseline="central">0</text>
+
+          <!-- 轴心 -->
+          <circle cx="220" cy="400" r="15" fill="#ffffff" stroke="rgba(15,23,42,.18)" stroke-width="2"/>
+          <circle cx="220" cy="400" r="6.5" fill="#7c3aed"/>
+        </svg>
+      </div>
+
+      <div class="bar-wrap">
+        <div class="bar-label"><span>演示进度</span><span id="barPct">0%</span></div>
+        <div class="bar"><div class="bar-fill" id="progress"></div></div>
+      </div>
+    </section>
+
+    <!-- 右：数据 -->
+    <section class="card panel-card">
+      <div class="stats">
+        <div class="stat red">
+          <span class="lab"><span class="dot"></span>红色（4 个球）</span>
+          <span class="num" id="redNum">0</span>
+        </div>
+        <div class="stat purple">
+          <span class="lab"><span class="dot"></span>紫色（1 个球）</span>
+          <span class="num" id="purpleNum">0</span>
+        </div>
+      </div>
+
+      <div class="ratio">
+        <div class="ratio-head">
+          <span>红球占比</span>
+          <strong id="redPct">80.0%</strong>
+        </div>
+        <div class="ratio-track">
+          <div class="ratio-fill red" id="ratioRed" style="flex:0 0 80%"></div>
+          <div class="ratio-fill purple" id="ratioPurple" style="flex:0 0 20%"></div>
+          <div class="mid-mark" style="left:80%"></div>
+        </div>
+        <div class="ratio-foot">
+          <span>紫球占比 <b id="purplePct">20.0%</b></span>
+          <span>偏离 80% <b id="dev">0.0%</b></span>
+        </div>
+        <div class="hint-line">白色竖线是理论位置 4/5 = 80%。1 个紫球占 1/5，4 个红球合起来占 4/5 —— 所以红球被指到的可能性更大。</div>
+      </div>
+
+      <div class="table-head">
+        <span>实验记录</span>
+        <button class="ghost" id="clearBtn" type="button">清空记录</button>
+      </div>
+      <div class="table-wrap is-empty" id="tableWrap">
+        <table>
+          <thead>
+            <tr><th>次数</th><th>红色</th><th>紫色</th><th>红球占比</th></tr>
+          </thead>
+          <tbody id="histBody">
+            <tr class="empty"><td colspan="4">还没有记录，点击下方按钮开始</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- 按钮 -->
+  <div class="controls" id="controls">
+    <button class="run-btn hero" data-n="5" type="button"><b>5 次</b><i>慢速</i></button>
+    <button class="run-btn" data-n="10" type="button"><b>10 次</b><i>加速</i></button>
+    <button class="run-btn" data-n="50" type="button"><b>50 次</b><i>高速</i></button>
+    <button class="run-btn" data-n="100" type="button"><b>100 次</b><i>高速</i></button>
+    <button class="run-btn" data-n="500" type="button"><b>500 次</b><i>极速</i></button>
+    <button class="run-btn" data-n="10000" type="button"><b>1 万次</b><i>瞬速</i></button>
+  </div>
+
+  <div class="foot">
+    每一组演示总时长固定 <b>5 秒</b>　·　5 个球机会均等，每个球都是 <b>1/5 = 20%</b>，4 个红球合起来 <b>4/5 = 80%</b>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var TOTAL_MS = 5000;      // 每组总时长固定 5 秒
+
+  // 5 个球：4 红 + 1 紫，均匀分布在一个扇形上
+  var BALLS = [
+    { angle: -65,   color: "red"    },
+    { angle: -32.5, color: "red"    },
+    { angle: 0,     color: "red"    },
+    { angle: 32.5,  color: "red"    },
+    { angle: 65,    color: "purple" }
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var pointer    = $("pointer");
+  var progressEl = $("progress");
+  var barPct     = $("barPct");
+  var liveEl     = $("liveCount");
+  var totalEl    = $("totalCount");
+  var redNum     = $("redNum");
+  var purpleNum  = $("purpleNum");
+  var redPctEl   = $("redPct");
+  var purplePctEl= $("purplePct");
+  var devEl      = $("dev");
+  var ratioRed   = $("ratioRed");
+  var ratioPurple= $("ratioPurple");
+  var histBody   = $("histBody");
+  var tableWrap  = $("tableWrap");
+  var clearBtn   = $("clearBtn");
+  var buttons    = Array.prototype.slice.call(document.querySelectorAll(".run-btn"));
+
+  var ringEls = BALLS.map(function (b, i) { return $("ring" + i); });
+  var numEls  = BALLS.map(function (b, i) { return $("num" + i); });
+
+  var state = {
+    running: false,
+    total: 0,
+    trialLen: 0,
+    t0: 0,
+    recorded: 0,
+    results: [],
+    red: 0,
+    purple: 0,
+    perBall: [0, 0, 0, 0, 0],
+    raf: 0,
+    lastPulse: 0
+  };
+
+  var history = [];
+
+  /* ---------- 工具 ---------- */
+  function easeOutBack(x) {
+    var c1 = 1.70158, c3 = c1 + 1;
+    var t = x - 1;
+    return 1 + c3 * t * t * t + c1 * t * t;
+  }
+
+  function easeInOutCubic(x) {
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  }
+
+  // 一次抽签的动作：先回中，再摆向目标，最后停住
+  var RETURN_END = 0.38;   // 0 ~ 0.38：回中
+  var SWING_END  = 0.80;   // 0.38 ~ 0.80：摆出去
+
+  function swingAngle(from, to, p, i) {
+    var rEnd = (Math.abs(from) < 0.001) ? 0 : RETURN_END;
+
+    if (p < rEnd) {                       // 回中
+      var u = p / rEnd;
+      return from * (1 - easeInOutCubic(u));
+    }
+    if (p < SWING_END) {                  // 由中摆向目标
+      var u2 = (p - rEnd) / (SWING_END - rEnd);
+      if (to === 0) {                     // 目标就是中间那个球：轻推一下表示确实选中
+        var dir = (i % 2 === 0) ? 1 : -1;
+        return dir * 9 * Math.sin(Math.PI * u2);
+      }
+      return to * easeOutBack(u2);
+    }
+    return to;                            // 停住
+  }
+
+  function applyAngle(deg) {
+    pointer.setAttribute("transform", "rotate(" + deg.toFixed(2) + " 220 400)");
+  }
+
+  function angleOf(idx) {
+    return BALLS[idx].angle;
+  }
+
+  function pulse(el) {
+    el.classList.remove("pulse");
+    void el.getBoundingClientRect();
+    el.classList.add("pulse");
+  }
+
+  function setButtonsDisabled(busy) {
+    buttons.forEach(function (b) { b.disabled = busy; });
+    clearBtn.disabled = busy;
+  }
+
+  /* ---------- 数据渲染 ---------- */
+  function setBallText(node, v) {
+    node.textContent = v;
+    var len = String(v).length;
+    node.style.fontSize = len >= 5 ? "14px" : (len >= 4 ? "17px" : (len >= 3 ? "20px" : ""));
+  }
+
+  function updateStats() {
+    var total = state.red + state.purple;
+    var rp = total ? (state.red / total) * 100 : 80;
+    var pp = 100 - rp;
+
+    redNum.textContent    = state.red;
+    purpleNum.textContent = state.purple;
+
+    for (var i = 0; i < 5; i++) setBallText(numEls[i], state.perBall[i]);
+
+    redPctEl.textContent    = rp.toFixed(1) + "%";
+    purplePctEl.textContent = pp.toFixed(1) + "%";
+    devEl.textContent       = Math.abs(rp - 80).toFixed(1) + "%";
+
+    ratioRed.style.flexBasis    = rp.toFixed(3) + "%";
+    ratioPurple.style.flexBasis = pp.toFixed(3) + "%";
+  }
+
+  function renderHistory() {
+    tableWrap.classList.toggle("is-empty", history.length === 0);
+    if (!history.length) {
+      histBody.innerHTML = '<tr class="empty"><td colspan="4">还没有记录，点击下方按钮开始</td></tr>';
+      return;
+    }
+    var html = "";
+    history.forEach(function (h, i) {
+      html += '<tr class="' + (i === 0 ? "latest" : "") + '">' +
+              "<td>" + h.n + " 次</td>" +
+              '<td class="c-red">' + h.red + "</td>" +
+              '<td class="c-purple">' + h.purple + "</td>" +
+              "<td>" + ((h.red / h.n) * 100).toFixed(1) + "%</td></tr>";
+    });
+    var sum = history.reduce(function (a, h) {
+      a.n += h.n; a.red += h.red; a.purple += h.purple; return a;
+    }, { n: 0, red: 0, purple: 0 });
+    html += '<tr class="sum"><td>累计 ' + sum.n + " 次</td>" +
+            '<td class="c-red">' + sum.red + "</td>" +
+            '<td class="c-purple">' + sum.purple + "</td>" +
+            "<td>" + ((sum.red / sum.n) * 100).toFixed(1) + "%</td></tr>";
+    histBody.innerHTML = html;
+  }
+
+  /* ---------- 主循环 ---------- */
+  function step(now) {
+    if (!state.running) return;
+
+    var elapsed = now - state.t0;
+    var completed = Math.floor(elapsed / state.trialLen);
+    if (completed > state.total) completed = state.total;
+
+    // 把已经"开完"的记录进去
+    if (completed > state.recorded) {
+      while (state.recorded < completed) {
+        var r = state.results[state.recorded];
+        state.perBall[r]++;
+        if (BALLS[r].color === "red") state.red++;
+        else state.purple++;
+        state.recorded++;
+      }
+      if (now - state.lastPulse > 65) {
+        pulse(ringEls[state.results[state.recorded - 1]]);
+        state.lastPulse = now;
+      }
+      updateStats();
+      liveEl.textContent = Math.min(completed, state.total);
+    }
+
+    var pctDone = Math.min(100, (elapsed / TOTAL_MS) * 100);
+    progressEl.style.width = pctDone.toFixed(1) + "%";
+    barPct.textContent = Math.round(pctDone) + "%";
+
+    // 全部完成
+    if (completed >= state.total) {
+      applyAngle(angleOf(state.results[state.total - 1]));
+      finishRun();
+      return;
+    }
+
+    // 当前这一次的摆动：回中 → 摆向目标
+    var i = completed;
+    var from = (i === 0) ? 0 : angleOf(state.results[i - 1]);
+    var to = angleOf(state.results[i]);
+    var p = (elapsed - i * state.trialLen) / state.trialLen;
+
+    applyAngle(swingAngle(from, to, p, i));
+    liveEl.textContent = i + 1;
+
+    state.raf = requestAnimationFrame(step);
+  }
+
+  function finishRun() {
+    state.running = false;
+    cancelAnimationFrame(state.raf);
+    progressEl.style.width = "100%";
+    barPct.textContent = "100%";
+    liveEl.textContent = state.total;
+    updateStats();
+
+    history.unshift({ n: state.total, red: state.red, purple: state.purple });
+    if (history.length > 40) history.pop();
+    renderHistory();
+
+    setButtonsDisabled(false);
+  }
+
+  /* ---------- 开始一组 ---------- */
+  function startRun(n) {
+    if (state.running) return;
+
+    state.running = true;
+    state.total = n;
+    state.trialLen = TOTAL_MS / n;
+    state.recorded = 0;
+    state.red = 0;
+    state.purple = 0;
+    state.perBall = [0, 0, 0, 0, 0];
+    state.lastPulse = 0;
+
+    state.results = new Array(n);
+    for (var k = 0; k < n; k++) {
+      state.results[k] = Math.floor(Math.random() * 5);   // 5 个球等可能
+    }
+
+    applyAngle(0);
+    updateStats();
+    setButtonsDisabled(true);
+
+    totalEl.textContent = n;
+    liveEl.textContent = 0;
+    progressEl.style.width = "0%";
+    barPct.textContent = "0%";
+
+    state.t0 = performance.now();
+    state.raf = requestAnimationFrame(step);
+  }
+
+  /* ---------- 重置 ---------- */
+  function resetAll() {
+    if (state.running) return;
+    cancelAnimationFrame(state.raf);
+    history = [];
+    state.recorded = 0;
+    state.red = 0;
+    state.purple = 0;
+    state.perBall = [0, 0, 0, 0, 0];
+    state.total = 0;
+    applyAngle(0);
+    updateStats();
+    renderHistory();
+    liveEl.textContent = "0";
+    totalEl.textContent = "0";
+    progressEl.style.width = "0%";
+    barPct.textContent = "0%";
+  }
+
+  /* ---------- 绑定 ---------- */
+  buttons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      startRun(parseInt(btn.dataset.n, 10));
+    });
+  });
+
+  clearBtn.addEventListener("click", resetAll);
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") resetAll();
+  });
+
+  updateStats();
+})();
+</script>
+</body>
+</html>
